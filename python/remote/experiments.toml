@@ -595,3 +595,39 @@ gpu = true
 share = true
 vram_mb = 3000
 est_minutes = 3
+
+[baseboard]
+about = "READ-ONLY one-off for the owner (2026-12-01): Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer, Product. Seconds."
+cwd = "."
+cmd = ["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_BaseBoard | Select-Object Manufacturer, Product | Format-List"]
+gpu = false
+share = true
+vram_mb = 0
+est_minutes = 1
+
+[dupes_scan]
+about = "Dupefinder SCAN (tools/dupefinder.py, docs tools/DUPEFINDER.md): finds duplicate files on C:\\Users\\Tag, D:, E:, G:, H:, I:; REPORT ONLY, moves nothing. Read-only; CPU/disk, no GPU."
+cwd = "."
+cmd = ["{py}", "-u", "tools/dupefinder.py", "scan"]
+gpu = false
+share = true
+vram_mb = 0
+est_minutes = 90
+
+[dupes_move]
+about = "Dupefinder MOVE: carries out the latest scan plan (extra copies renamed into <drive>:\\duplicates). Only after the owner has approved the plan. Logged; undo with dupes_undo."
+cwd = "."
+cmd = ["{py}", "-u", "tools/dupefinder.py", "move"]
+gpu = false
+share = true
+vram_mb = 0
+est_minutes = 5
+
+[dupes_undo]
+about = "Dupefinder UNDO: moves the files from the latest move back where they were."
+cwd = "."
+cmd = ["{py}", "-u", "tools/dupefinder.py", "undo"]
+gpu = false
+share = true
+vram_mb = 0
+est_minutes = 5
