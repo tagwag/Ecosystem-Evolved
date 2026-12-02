@@ -29,6 +29,8 @@ not F: (System Reserved).
   and junctions; OneDrive "online-only" files (reading them would download them); files under 4 KB.
 - **Lightroom:** photos that a Lightroom catalog points to are never moved (Lightroom finds photos by folder path;
   moving one would show it as "missing"). They can be the copy that stays.
+- **App-managed libraries:** copies inside `Lightroom CC`, `Lightroom`, `*.lrlibrary` and Photos-library folders are never
+  moved (the apps manage those folders themselves); they are counted separately for the Lightroom clean-up.
 - **At move time** each file is checked again: if it changed since the scan, is in use, or the copy that stays is
   gone or different, it is left alone.
 - Moves stay on the same drive (a rename): instant, no copying, no extra space, no half-written files.

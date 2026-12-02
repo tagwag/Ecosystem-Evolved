@@ -222,12 +222,23 @@ def hash_round(files, kind, cache, media, stats):
     return res
 
 
+APP_MANAGED = ('\\lightroom cc\\', '.lrlibrary\\', '\\lightroom\\', '\\photos library')
+
+
+def app_managed(path):
+    """Folders an app manages itself (Lightroom CC / Lightroom Classic libraries, Photos libraries): copies there are
+    never moved by this tool (moving them can break or confuse the app); they are left for the Lightroom clean-up."""
+    p = path.lower()
+    return any(x in p for x in APP_MANAGED)
+
+
 def keeper_rank(path, size_mtime, protected):
     """Which copy to KEEP: protected (Lightroom) first; then not in Downloads/Desktop/temp folders; then the oldest;
     then the shortest path. Everything else in the group is an extra copy."""
     p = path.lower()
     casual = any(x in p for x in ('\\downloads\\', '\\desktop\\', '\\temp\\', '\\tmp\\', 'copy', '(1)', '(2)'))
-    return (0 if os.path.normcase(path) in protected else 1, 1 if casual else 0, size_mtime, len(path))
+    prot = os.path.normcase(path) in protected or app_managed(path)
+    return (0 if prot else 1, 1 if casual else 0, size_mtime, len(path))
 
 
 def scan():
@@ -276,15 +287,16 @@ def scan():
     for f in cand2:
         if f[0] in fh:
             full[(f[1], fh[f[0]])].append(f)
-    plan, saved = [], 0
+    plan, saved, left_app, left_app_b = [], 0, 0, 0
     for (size, dg), g in full.items():
         if len(g) < 2:
             continue
         g.sort(key=lambda f: keeper_rank(f[0], f[2], protected))
         keep = g[0]
         for f in g[1:]:
-            if os.path.normcase(f[0]) in protected:
-                continue                                 # Lightroom uses it: leave it where it is
+            if os.path.normcase(f[0]) in protected or app_managed(f[0]):
+                left_app += 1; left_app_b += size
+                continue                                 # Lightroom/app uses it: leave it where it is
             plan.append(dict(move=f[0], keep=keep[0], size=size, mtime_ns=f[2], digest=dg)); saved += size
     json.dump(dict(made=time.strftime('%Y-%m-%d %H:%M:%S'), plan=plan), open(os.path.join(WORK, 'plan.json'), 'w'))
     with open(os.path.join(WORK, 'plan.csv'), 'w', newline='', encoding='utf-8') as fh_:
@@ -297,6 +309,8 @@ def scan():
         by_top[top][0] += 1; by_top[top][1] += p['size']
     print(f'\nRESULT: {len(full)} duplicate groups checked; {len(plan):,} extra copies, {saved / 2**30:,.2f} GB would be '
           f'moved to <drive>:\\duplicates. Nothing moved (scan = report only).', flush=True)
+    print(f'left alone because Lightroom/an app manages them: {left_app:,} extra copies, {left_app_b / 2**30:,.2f} GB '
+          f'(for the Lightroom clean-up)')
     print('bytes read: partial {:.2f} GB, full {:.2f} GB; total time {:.0f} s'.format(
         stats['part bytes read'] / 2**30, stats['full bytes read'] / 2**30, time.time() - t0))
     print('biggest places with extra copies (files, GB):')

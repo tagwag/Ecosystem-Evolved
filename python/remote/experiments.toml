@@ -631,3 +631,4 @@ gpu = false
 share = true
 vram_mb = 0
 est_minutes = 5
+
